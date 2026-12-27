@@ -1,4 +1,5 @@
 #include "fps_unlock.h"
+#include "camera_rotation.h"
 #include <windows.h>
 #include <cstring>
 #include <cstdint>
@@ -52,10 +53,10 @@ void Log(const wchar_t* dir, const char* msg) {
     CloseHandle(file);
 }
 
-bool ReadEnable(const wchar_t* path) {
+bool ReadOption(const wchar_t* path, const char* key, bool defaultValue) {
     // Only kernel32 file I/O at process attach. A missing INI defaults to enabled.
     HANDLE file=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
-    if(file==INVALID_HANDLE_VALUE) return true;
+    if(file==INVALID_HANDLE_VALUE) return defaultValue;
     char buf[4096]{}; DWORD n=0;
     BOOL ok=ReadFile(file,buf,sizeof(buf)-1,&n,nullptr);
     CloseHandle(file);
@@ -63,8 +64,9 @@ bool ReadEnable(const wchar_t* path) {
     const char* pos=buf;
     while(*pos) {
         while(*pos==' '||*pos=='\t'||*pos=='\r'||*pos=='\n') ++pos;
-        if(_strnicmp(pos,"UnlockFPS",9)==0) {
-            const char* v=pos+9;
+        const size_t keyLen=strlen(key);
+        if(_strnicmp(pos,key,keyLen)==0) {
+            const char* v=pos+keyLen;
             while(*v==' '||*v=='\t') ++v;
             if(*v=='=') {
                 ++v; while(*v==' '||*v=='\t') ++v;
@@ -73,7 +75,7 @@ bool ReadEnable(const wchar_t* path) {
         }
         while(*pos&&*pos!='\n') ++pos;
     }
-    return true;
+    return defaultValue;
 }
 bool MatchesImage(HMODULE module) {
     if (reinterpret_cast<uintptr_t>(module) != kBase) return false;
@@ -124,14 +126,18 @@ void fps_unlock::InitializeAtLoad() {
     lstrcpyW(ini, path);
     lstrcatW(ini, L"df2_fps_unlock.ini");
     Log(path, "DPLAYX proxy loaded.");
-    if (!ReadEnable(ini)) {
-        Log(path, "UnlockFPS disabled; native game loop retained.");
-        return;
-    }
+    const bool unlock = ReadOption(ini, "UnlockFPS", true);
+    const bool camera = ReadOption(ini, "IndependentCameraRotation", false);
     if (!MatchesImage(module)) {
-        Log(path, "UnlockFPS NOT installed: unsupported image or modified scheduler/state signatures.");
+        Log(path, "DF2 Unlock NOT installed: unsupported image or modified scheduler/state signatures.");
         return;
     }
-    Log(path, Install() ? "UnlockFPS installed: gameplay render gate; stock 16ms simulation unchanged."
-                        : "UnlockFPS NOT installed: memory protection failed.");
+    if (unlock) {
+        Log(path, Install() ? "UnlockFPS installed: gameplay render gate; stock 16ms simulation unchanged."
+                            : "UnlockFPS NOT installed: memory protection failed.");
+    } else Log(path, "UnlockFPS disabled; native game loop retained.");
+    if (camera) {
+        Log(path, camera_rotation::Install() ? "IndependentCameraRotation hook installed; raw input verified at runtime."
+                                             : "IndependentCameraRotation NOT installed: frame call signature mismatch.");
+    } else Log(path, "IndependentCameraRotation disabled.");
 }

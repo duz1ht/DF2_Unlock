@@ -10,3 +10,4 @@ EXPORTS
     DllRegisterServer=Proxy8 @8 PRIVATE
     DirectPlayEnumerate=Proxy9 @9
     DllUnregisterServer=Proxy10 @10 PRIVATE
+    DF2UnlockCameraStats @100 DATA

@@ -1,17 +1,46 @@
-# DF2 FPS Unlock - Etapa 1 V2
-A inspeção ao vivo mostrou que  a WINMM.dll carregada era a do Windows, e os
-bytes do scheduler estavam intactos. Esta versão usa dplayx.dll, importada
-diretamente por Df2.exe nos ordinais 1 e 4. A lógica do patch é a mesma;
-a inicialização ocorre ao carregar o proxy, não depende de chamada WinMM.
+# DF2 Unlock - Etapa 2 (experimental)
+Base: Etapa 1 V2, dplayx.dll x86 já validada no DF2 EVO.
+Alvo Df2.exe SHA256 A18760D23C229187FB45334E19333BDF738E5030761086BC0EAEC1E3F5669A8C.
+Raw Input: Netsock.dll SHA256 059DC3798B1DFCE2429579E00DE218D7E1D51375148990B3EC3EBDEED0CA67B4.
 
-Com o DF2 encerrado, retire a winmm.dll experimental anterior da pasta do
-jogo (não remova nenhuma DLL do Windows). Copie dplayx.dll e o INI para
-E:\Novalogic\Delta Force 2 EVO. Reinicie o jogo e entre em uma missão offline.
-O log df2_fps_unlock.log deve informar DPLAYX proxy loaded e o resultado
-da verificação de assinaturas. Para desativar, UnlockFPS=0 e reinicie.
-O proxy é específico do DF2, não um substituto universal da DPLAYX do
-Windows. Não distribui o binário da Microsoft nem modifica a Netsock.dll.
+## Instalação
+Feche o jogo. Faça backup da dplayx.dll da Etapa 1 e do INI.
+Copie dplayx.dll e df2_fps_unlock.ini desta versão para E:\Novalogic\Delta Force 2 EVO.
+Não modifique a Netsock.dll. Reinicie em uma missão single-player.
+IndependentCameraRotation=0 desabilita apenas a câmera (reinicie).
+UnlockFPS=0 desabilita apenas a alteração do agendamento (reinicie).
 
-Verificado: compilação x86, ordinais 1 e 4, chamada encaminhada de
-DllCanUnloadNow. A biblioteca real é carregada por caminho absoluto.
-Ainda não validado: carregamento automático no DF2 e FPS em gameplay.
+## Funcionamento
+A simulação permanece nativa em 62,5 Hz. O patch de FPS da Etapa 1
+é preservado. O wrapper de render normal (call em 0x465E85) processa
+somente WM_INPUT pendente usando o próprio WndProc da Netsock,
+lê a fila de deltas reais (sem limpar/reconsumir a entrada) e usa
+um ângulo temporário durante o render. Restaura os ângulos do ator ao
+final. O tick original aplica os mesmos deltas uma única vez.
+Suporta escala nativa normal e fórmula de zoom, limites nativos de
+pitch e inversão. Não interpola, não aumenta ticks e não registra
+outro Raw Input. Não altera arquivo EXE em disco.
+Por segurança fica nativo em menu/chat/replay, janela sem foco,
+espectador, veículos/montagem, vistas especiais ou Netsock não
+verificada. Esta primeira versão é focada em câmera local a pé.
+
+## Diagnóstico
+Log: df2_fps_unlock.log (resultado dos dois hooks).
+Export de dados DF2UnlockCameraStats permite leitura da estrutura x86
+em memória. Campos (DWORD/LONG, na ordem):
+version, frames, eligibleFrames, rawMessages, adjustedFrames, dx, dy,
+nativeYaw, visualYaw, nativePitch, visualPitch, rawVerified, status.
+Status: 0 não iniciou; 1 estado/foco não elegível; 2 Netsock não
+verificada; 3 raw não inicializado ou patch de consumo incompatível;
+4 WndProc incompatível; 5 elegível.
+Frames são contados no render normal, adjustedFrames somente quando
+os deltas reais pendentes diferem de zero. Não são registrados inputs
+em arquivo ou enviados pela rede pelo patch.
+
+## Verificação
+MSVC x86: compilado. Proxy: exports 1 e 4 e chamada DllCanUnloadNow.
+10.000 testes da matemática de escala normal e zoom, limites de pitch.
+Assinaturas de scheduler, call de render e produtor/consumidor Raw Input
+conferidas contra os binários instalados.
+Não houve execução de gameplay com a Etapa 2. A compatibilidade real
+do Raw Input, estabilidade, sensibilidade e zoom precisam de teste.
