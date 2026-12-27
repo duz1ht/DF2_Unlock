@@ -1,0 +1,12 @@
+LIBRARY dplayx
+EXPORTS
+    DirectPlayCreate=Proxy1 @1
+    DirectPlayEnumerateA=Proxy2 @2
+    DirectPlayEnumerateW=Proxy3 @3
+    DirectPlayLobbyCreateA=Proxy4 @4
+    DirectPlayLobbyCreateW=Proxy5 @5
+    DllCanUnloadNow=Proxy6 @6 PRIVATE
+    DllGetClassObject=Proxy7 @7 PRIVATE
+    DllRegisterServer=Proxy8 @8 PRIVATE
+    DirectPlayEnumerate=Proxy9 @9
+    DllUnregisterServer=Proxy10 @10 PRIVATE
