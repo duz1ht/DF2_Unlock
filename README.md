@@ -1,46 +1,49 @@
-# DF2 Unlock - Etapa 2 (experimental)
-Base: Etapa 1 V2, dplayx.dll x86 já validada no DF2 EVO.
-Alvo Df2.exe SHA256 A18760D23C229187FB45334E19333BDF738E5030761086BC0EAEC1E3F5669A8C.
+# DF2 Unlock - Stage 2 (experimental)
+Baseline: Stage 1 V2, with the x86 dplayx.dll already validated in DF2 EVO.
+Target Df2.exe SHA256 A18760D23C229187FB45334E19333BDF738E5030761086BC0EAEC1E3F5669A8C.
 Raw Input: Netsock.dll SHA256 059DC3798B1DFCE2429579E00DE218D7E1D51375148990B3EC3EBDEED0CA67B4.
 
-## Instalação
-Feche o jogo. Faça backup da dplayx.dll da Etapa 1 e do INI.
-Copie dplayx.dll e df2_fps_unlock.ini desta versão para E:\Novalogic\Delta Force 2 EVO.
-Não modifique a Netsock.dll. Reinicie em uma missão single-player.
-IndependentCameraRotation=0 desabilita apenas a câmera (reinicie).
-UnlockFPS=0 desabilita apenas a alteração do agendamento (reinicie).
+## Installation
+Close the game. Back up the Stage 1 dplayx.dll and INI file.
+Copy this version's dplayx.dll and df2_fps_unlock.ini to E:\Novalogic\Delta Force 2 EVO.
+Do not modify Netsock.dll. Restart the game and enter a single-player mission.
+IndependentCameraRotation=0 disables only the camera modification (restart required).
+UnlockFPS=0 disables only the scheduling modification (restart required).
 
-## Funcionamento
-A simulação permanece nativa em 62,5 Hz. O patch de FPS da Etapa 1
-é preservado. O wrapper de render normal (call em 0x465E85) processa
-somente WM_INPUT pendente usando o próprio WndProc da Netsock,
-lê a fila de deltas reais (sem limpar/reconsumir a entrada) e usa
-um ângulo temporário durante o render. Restaura os ângulos do ator ao
-final. O tick original aplica os mesmos deltas uma única vez.
-Suporta escala nativa normal e fórmula de zoom, limites nativos de
-pitch e inversão. Não interpola, não aumenta ticks e não registra
-outro Raw Input. Não altera arquivo EXE em disco.
-Por segurança fica nativo em menu/chat/replay, janela sem foco,
-espectador, veículos/montagem, vistas especiais ou Netsock não
-verificada. Esta primeira versão é focada em câmera local a pé.
+## How It Works
+The simulation remains at its native frequency of 62.5 Hz. The Stage 1
+FPS patch is preserved. The normal rendering wrapper (call at 0x465E85)
+processes only pending WM_INPUT messages through Netsock's own WndProc,
+reads the actual input delta queue (without clearing or consuming the
+input again), and uses temporary angles during rendering. It restores
+the actor's angles afterward. The original tick applies the same deltas
+exactly once.
+It supports native normal sensitivity scaling and the zoom formula,
+native pitch limits, and inversion. It does not interpolate, increase
+the tick rate, or register an additional Raw Input handler. It does not
+modify the EXE file on disk.
+As a precaution, native behavior is retained in menus, chat, replays,
+unfocused windows, spectator mode, vehicles or mounted states, special
+views, or when Netsock is unverified. This initial version focuses on
+the local on-foot camera.
 
-## Diagnóstico
-Log: df2_fps_unlock.log (resultado dos dois hooks).
-Export de dados DF2UnlockCameraStats permite leitura da estrutura x86
-em memória. Campos (DWORD/LONG, na ordem):
+## Diagnostics
+Log: df2_fps_unlock.log (results of both hooks).
+The DF2UnlockCameraStats data export allows the x86 structure to be
+read from memory. Fields (DWORD/LONG, in order):
 version, frames, eligibleFrames, rawMessages, adjustedFrames, dx, dy,
 nativeYaw, visualYaw, nativePitch, visualPitch, rawVerified, status.
-Status: 0 não iniciou; 1 estado/foco não elegível; 2 Netsock não
-verificada; 3 raw não inicializado ou patch de consumo incompatível;
-4 WndProc incompatível; 5 elegível.
-Frames são contados no render normal, adjustedFrames somente quando
-os deltas reais pendentes diferem de zero. Não são registrados inputs
-em arquivo ou enviados pela rede pelo patch.
+Status: 0 not initialized; 1 ineligible state or focus; 2 Netsock
+unverified; 3 Raw Input not initialized or incompatible consumer patch;
+4 incompatible WndProc; 5 eligible.
+Frames are counted during normal rendering. adjustedFrames is counted
+only when the actual pending deltas are nonzero. The patch does not
+log input to a file or transmit it over the network.
 
-## Verificação
-MSVC x86: compilado. Proxy: exports 1 e 4 e chamada DllCanUnloadNow.
-10.000 testes da matemática de escala normal e zoom, limites de pitch.
-Assinaturas de scheduler, call de render e produtor/consumidor Raw Input
-conferidas contra os binários instalados.
-Não houve execução de gameplay com a Etapa 2. A compatibilidade real
-do Raw Input, estabilidade, sensibilidade e zoom precisam de teste.
+## Verification
+MSVC x86: successfully compiled. Proxy: exports 1 and 4 and a call to DllCanUnloadNow.
+10,000 tests covering normal sensitivity scaling, zoom, and pitch limits.
+Scheduler, render call, and Raw Input producer/consumer signatures
+were checked against the installed binaries.
+Stage 2 has not been tested in gameplay. Actual Raw Input compatibility,
+stability, sensitivity, and zoom still require testing.
